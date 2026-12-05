@@ -1,6 +1,6 @@
 from pathlib import Path
 from .base import F
-from drips_audit import utils as U
+from project_prep import utils as U
 
 MOCK_PATTERNS = [r"\bTODO\b", r"\bFIXME\b", r"\bHACK\b", r"\bplaceholder\b", r"\bstub\b", r"\bfake\b", r"\bdummy\b"]
 TEST_DIRS = ["test","tests","__tests__","spec"]

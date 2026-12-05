@@ -2,7 +2,7 @@ import fnmatch
 import re
 from pathlib import Path
 from .base import F
-from drips_audit import utils as U
+from project_prep import utils as U
 
 SECRET_PATTERNS = [
     r"sk_[A-Za-z0-9]{20,}",

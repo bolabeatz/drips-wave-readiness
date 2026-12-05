@@ -1,7 +1,7 @@
 from pathlib import Path
 import re
 from .base import F
-from drips_audit import utils as U
+from project_prep import utils as U
 
 def run(project, profile, options):
     findings=[]

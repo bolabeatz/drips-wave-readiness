@@ -1,7 +1,7 @@
 import re
 from pathlib import Path
 from .base import F
-from drips_audit import utils as U
+from project_prep import utils as U
 
 PLACEHOLDERS = [r"pass\s*$", r"TODO", r"assert True", r"expect\(true\)\.toBe\(true\)", r"it\(['\"]placeholder"]
 

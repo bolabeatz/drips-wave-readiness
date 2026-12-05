@@ -1,7 +1,7 @@
 import re
 from pathlib import Path
 from .base import F
-from drips_audit import utils as U
+from project_prep import utils as U
 
 _VALID_NWO = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 

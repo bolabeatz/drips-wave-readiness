@@ -1,6 +1,6 @@
 from pathlib import Path
 from .base import F
-from drips_audit import utils as U
+from project_prep import utils as U
 
 SPDX = ["MIT", "Apache-2.0", "GPL-3.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MPL-2.0"]
 

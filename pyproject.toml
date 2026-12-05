@@ -3,18 +3,18 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "drips-wave-readiness"
+name = "project-prep"
 version = "0.2.0"
-description = "Audit a project's readiness for a Drips Wave (Stellar Wave) submission."
+description = "Audit a project's general readiness for OSS or private software."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [{ name = "bolabeatz" }]
-keywords = ["stellar", "soroban", "drips", "audit", "readiness"]
+keywords = ["audit", "readiness", "oss", "security", "ci"]
 
 [project.scripts]
-drips-audit = "drips_audit.cli:main"
+project-prep = "project_prep.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["drips_audit*"]
+include = ["project_prep*"]

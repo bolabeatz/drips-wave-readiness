@@ -1,7 +1,7 @@
-from drips_audit.models import AuditResult
+from project_prep.models import AuditResult
 
 def generate(result: AuditResult) -> str:
-    lines = ["# Drips Wave Submission Packet", "", f"Project: {result.project}", f"Profile: {result.profile}", f"Score: {result.score:.0f}% — {result.recommendation}", ""]
+    lines = ["# Project Prep Submission Packet", "", f"Project: {result.project}", f"Profile: {result.profile}", f"Score: {result.score:.0f}% — {result.recommendation}", ""]
     lines.append("## Readiness summary")
     lines.append(f"- Passing: {result.passed}")
     lines.append(f"- Failing: {result.failed}")

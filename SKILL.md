@@ -1,8 +1,8 @@
-# Drips Wave Readiness Skill
+# Project Prep Skill
 
 ## Purpose
 
-Audit any project's readiness for a **Drips Wave (Stellar Wave)** submission. This skill checks all the criteria that commonly cause rejections and provides actionable fixes.
+Audit any project's readiness for OSS or private software. This skill checks common quality, security, CI, documentation, and deployment criteria and provides actionable fixes.
 
 ## When to use
 
@@ -348,7 +348,7 @@ Run all: `for f in checks/*.sh; do bash "$f"; done`
 This skill is also available as a runnable auditor:
 
 ```bash
-python3 -m drips_audit.cli /path/to/project --profile stellar-soroban
+python3 -m project_prep.cli /path/to/project --profile stellar-soroban
 ```
 
 It implements the checks above plus extended checks for security, supply chain, test quality, deployment evidence, governance, runtime/observability, documentation freshness, and license compatibility. Use `--format json` or `--format sarif` for machine-readable output and `--packet` to generate a submission packet.

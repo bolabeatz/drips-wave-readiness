@@ -32,4 +32,4 @@ jobs:
         run: python3 -m unittest discover -s tests
 
       - name: Self audit
-        run: python3 -m drips_audit.cli . --profile generic --fail-under 70
+        run: python3 -m project_prep.cli . --profile generic --fail-under 70

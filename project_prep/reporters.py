@@ -28,11 +28,11 @@ def to_sarif(result):
     return json.dumps({
         "version": "2.1.0",
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
-        "runs": [{"tool": {"driver": {"name": "drips-audit", "rules": rules}}, "results": results}],
+        "runs": [{"tool": {"driver": {"name": "project-prep", "rules": rules}}, "results": results}],
     }, indent=2)
 
 def to_markdown(result):
-    lines = [f"# Drips Wave Readiness Report", "", f"Project: {result.project}", f"Profile: {result.profile}", "", f"Score: {result.score:.0f}% ({result.passed} passing, {result.failed} failing, {result.warned} warnings)", f"Recommendation: {result.recommendation}", ""]
+    lines = [f"# Project Prep Readiness Report", "", f"Project: {result.project}", f"Profile: {result.profile}", "", f"Score: {result.score:.0f}% ({result.passed} passing, {result.failed} failing, {result.warned} warnings)", f"Recommendation: {result.recommendation}", ""]
     for status, label in (("fail","Failing"),("warn","Warnings"),("pass","Passing")):
         items = [f for f in result.findings if f.status == status]
         if items:

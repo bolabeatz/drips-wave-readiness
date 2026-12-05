@@ -2,7 +2,7 @@ import argparse
 import sys
 from pathlib import Path
 from .models import AuditResult, Finding
-import drips_audit.profiles as profiles
+import project_prep.profiles as profiles
 from .profiles import categories_for
 from . import utils as U
 from .reporters import to_json, to_sarif, to_markdown
@@ -10,20 +10,20 @@ from .packet import generate as packet_generate
 from .fixer import apply_fixes
 
 CHECK_MODULES = {
-    "hygiene": "drips_audit.checks.hygiene",
-    "docs": "drips_audit.checks.docs",
-    "code": "drips_audit.checks.code",
-    "test_quality": "drips_audit.checks.test_quality",
-    "ci": "drips_audit.checks.ci",
-    "stellar": "drips_audit.checks.stellar",
-    "metadata": "drips_audit.checks.metadata",
-    "security": "drips_audit.checks.security",
-    "supply_chain": "drips_audit.checks.supply_chain",
-    "runtime": "drips_audit.checks.runtime",
-    "governance": "drips_audit.checks.governance",
-    "freshness": "drips_audit.checks.freshness",
-    "licenses": "drips_audit.checks.licenses",
-    "deployment": "drips_audit.checks.deployment",
+    "hygiene": "project_prep.checks.hygiene",
+    "docs": "project_prep.checks.docs",
+    "code": "project_prep.checks.code",
+    "test_quality": "project_prep.checks.test_quality",
+    "ci": "project_prep.checks.ci",
+    "stellar": "project_prep.checks.stellar",
+    "metadata": "project_prep.checks.metadata",
+    "security": "project_prep.checks.security",
+    "supply_chain": "project_prep.checks.supply_chain",
+    "runtime": "project_prep.checks.runtime",
+    "governance": "project_prep.checks.governance",
+    "freshness": "project_prep.checks.freshness",
+    "licenses": "project_prep.checks.licenses",
+    "deployment": "project_prep.checks.deployment",
 }
 
 def load_module(name):
@@ -59,7 +59,7 @@ def run_audit(project, profile, options):
     return AuditResult(project=str(Path(project).resolve()), profile=profile, findings=findings, score=score, recommendation=rec)
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="drips-audit", description="Audit a project for Drips Wave readiness.")
+    parser = argparse.ArgumentParser(prog="project-prep", description="Audit a project for general readiness.")
     parser.add_argument("project", nargs="?", default=".", help="Project path")
     parser.add_argument("--profile", default="generic", choices=list(profiles.PROFILES.keys()))
     parser.add_argument("--format", default="text", choices=["text","json","sarif","markdown"])

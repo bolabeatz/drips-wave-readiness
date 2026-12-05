@@ -1,6 +1,6 @@
-# Drips Wave Readiness Skill
+# Project Prep
 
-A reusable skill to audit any project's readiness for a **Drips Wave (Stellar Wave)** submission. Checks all the criteria that commonly cause rejections and provides actionable fixes.
+A reusable tool to audit any project's readiness for OSS or private software. Checks common quality, security, CI, documentation, and deployment criteria and provides actionable fixes.
 
 ## What it checks
 
@@ -17,15 +17,15 @@ A reusable skill to audit any project's readiness for a **Drips Wave (Stellar Wa
 ### Option 1: Copy into your project
 
 ```bash
-git clone https://github.com/bolabeatz/drips-wave-readiness.git
-cp drips-wave-readiness/SKILL.md /path/to/your-project/.claude/skills/drips-wave-readiness.md
+git clone https://github.com/bolabeatz/project-prep.git
+cp project-prep/SKILL.md /path/to/your-project/.claude/skills/project-prep.md
 ```
 
 ### Option 2: Install globally
 
 ```bash
-git clone https://github.com/bolabeatz/drips-wave-readiness.git
-cp drips-wave-readiness/SKILL.md ~/.claude/skills/drips-wave-readiness.md
+git clone https://github.com/bolabeatz/project-prep.git
+cp project-prep/SKILL.md ~/.claude/skills/project-prep.md
 ```
 
 ### Option 3: Use as a reference
@@ -63,7 +63,7 @@ The `checks/` directory contains shell scripts for quick verification:
 
 ```bash
 cd /path/to/your-project
-for f in /path/to/drips-wave-readiness/checks/*.sh; do bash "$f"; done
+for f in /path/to/project-prep/checks/*.sh; do bash "$f"; done
 ```
 
 ## License
@@ -74,7 +74,7 @@ MIT
 This repository now includes a runnable auditor:
 
 ```bash
-python3 -m drips_audit.cli /path/to/project --profile stellar-soroban
+python3 -m project_prep.cli /path/to/project --profile stellar-soroban
 ```
 
 Options:
