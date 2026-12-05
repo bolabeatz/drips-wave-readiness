@@ -7,14 +7,14 @@ Audit any project's readiness for OSS or private software. This skill checks com
 ## When to use
 
 Invoke this skill when:
-- Preparing a project for a Drips Wave submission
+- Preparing a project for OSS or private software release
 - After a rejection, to identify what needs fixing
 - As a pre-submission checklist
 - On any project to assess open-source readiness
 
 ## How to invoke
 
-Say: "Run the drips-wave-readiness skill on this project" or "Audit this project for Drips Wave readiness."
+Say: "Run the project-prep skill on this project" or "Audit this project for readiness."
 
 ## Audit process
 
@@ -304,7 +304,7 @@ At the end, produce a summary with:
 ## Output format
 
 ```
-## Drips Wave Readiness Report
+## Project Prep Readiness Report
 
 Project: <name>
 Date: <date>

@@ -36,7 +36,7 @@ Read `SKILL.md` directly and apply the checks manually.
 
 In any project, say:
 
-> "Run the drips-wave-readiness skill on this project"
+> "Run the project-prep skill on this project"
 
 The skill will scan the project and produce a readiness report with:
 - Passing checks (✅)
