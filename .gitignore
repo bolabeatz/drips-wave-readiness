@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+vendor/
+.dart_tool/
+.packages
+
+# Build outputs
+build/
+dist/
+out/
+.next/
+target/
+*.wasm
+*.js.map
+
+# Environment
+.env
+.env.local
+.env.production
+.env.*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Rust/Soroban
+Cargo.lock
+target/
+
+# Flutter
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Test coverage
+coverage/
+.lcov
+
+# Supabase
+supabase/.branches
+supabase/.temp
