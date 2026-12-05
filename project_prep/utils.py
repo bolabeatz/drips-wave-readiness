@@ -76,7 +76,7 @@ def git_files(project):
 
 def all_files(project):
     root = Path(project).resolve()
-    ignored_dirs = {".git", "node_modules", "target", "vendor", ".venv", "dist", "build", "__pycache__"}
+    ignored_dirs = {".git", "node_modules", "target", ".venv", "dist", "build", "__pycache__"}
     result = []
     for p in root.rglob("*"):
         if not p.is_file():
