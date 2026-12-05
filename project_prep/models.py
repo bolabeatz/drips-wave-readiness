@@ -1,4 +1,4 @@
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, field
 from project_prep import utils as U
 from typing import List
 
@@ -12,6 +12,7 @@ class Finding:
     message: str
     fix: str = ""
     evidence: str = ""
+    paths: List[str] = field(default_factory=list)
     profile: str = "generic"
 
     def to_dict(self):

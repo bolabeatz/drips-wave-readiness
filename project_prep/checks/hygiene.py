@@ -53,11 +53,13 @@ def run(project, profile, options):
             findings.append(F("HYG-005","Hygiene",".gitignore","pass","info",".gitignore covers required patterns", profile=profile))
     # 1.6 secrets in tracked files
     tracked = U.git_files(project)
+    if not tracked:
+        tracked = U.all_files(project)
     secret_hits = U.grep_files(project, SECRET_PATTERNS, tracked if tracked else None)
     if secret_hits:
         ev = "; ".join(f"{f}" for f, _ in secret_hits[:5])
         findings.append(F("HYG-006","Hygiene","No committed secrets","fail","critical",
-            f"Potential secrets found in {len(secret_hits)} location(s)", "Remove secrets, rotate them, use env vars.", evidence=ev, profile=profile))
+            f"Potential secrets found in {len(secret_hits)} location(s)", "Remove secrets, rotate them, use env vars.", evidence=ev, paths=[f for f,_ in secret_hits], profile=profile))
     else:
         findings.append(F("HYG-006","Hygiene","No committed secrets","pass","info","No secret patterns found in tracked files", profile=profile))
     # 1.7 build artifacts tracked

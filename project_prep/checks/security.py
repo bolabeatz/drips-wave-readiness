@@ -5,13 +5,15 @@ from project_prep import utils as U
 def run(project, profile, options):
     findings=[]
     root=Path(project)
-    tracked = U.git_files(project) or []
+    tracked = U.git_files(project)
+    if not tracked:
+        tracked = U.all_files(project)
     code_files = [f for f in tracked if not f.endswith(".md")]
     # secrets in env vars not code
     secret_hits = U.grep_files(project, [r"sk_[A-Za-z0-9]{20,}", r"ghp_[A-Za-z0-9]{36}", r"-----BEGIN.*PRIVATE KEY-----"], code_files)
     if secret_hits:
         ev = "; ".join(f for f, _ in secret_hits[:5])
-        findings.append(F("SEC-001","Security","Secrets in environment variables","fail","critical",f"{len(secret_hits)} hardcoded secret(s)","Move secrets to env vars.",evidence=ev,profile=profile))
+        findings.append(F("SEC-001","Security","Secrets in environment variables","fail","critical",f"{len(secret_hits)} hardcoded secret(s)","Move secrets to env vars.",evidence=ev,paths=[f for f,_ in secret_hits],profile=profile))
     else:
         findings.append(F("SEC-001","Security","Secrets in environment variables","pass","info","No hardcoded secrets",profile=profile))
     # .env ignored

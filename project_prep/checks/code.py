@@ -26,19 +26,21 @@ def run(project, profile, options):
         findings.append(F("CODE-001","Code quality","Real tests exist","fail","high","No test files found","Add unit/integration tests.", profile=profile))
     # mock patterns in non-test code
     tracked = U.git_files(project)
+    if not tracked:
+        tracked = U.all_files(project)
     code_files = [f for f in tracked if not any(t in f for t in TEST_DIRS) and not f.endswith(".md")]
     mock_hits = U.grep_files(project, MOCK_PATTERNS, code_files if code_files else None)
     # filter obvious test-only
     mock_hits = [(f,m) for f,m in mock_hits]
     if mock_hits:
         findings.append(F("CODE-002","Code quality","No mock implementations in production","warn","medium",
-            f"Found {len(mock_hits)} TODO/mock markers in non-test code","Replace mocks with real implementations.", profile=profile))
+            f"Found {len(mock_hits)} TODO/mock markers in non-test code","Replace mocks with real implementations.", paths=[f for f,_ in mock_hits], profile=profile))
     else:
         findings.append(F("CODE-002","Code quality","No mock implementations in production","pass","info","No significant mock markers", profile=profile))
     # dead code heuristic: commented code blocks
     commented = U.grep_files(project, [r"^\s*//.*[;{}]$"], code_files if code_files else None)
     if len(commented) > 20:
-        findings.append(F("CODE-003","Code quality","No dead code","warn","low",f"{len(commented)} commented code lines","Remove dead code.", profile=profile))
+        findings.append(F("CODE-003","Code quality","No dead code","warn","low",f"{len(commented)} commented code lines","Remove dead code.", paths=[f for f,_ in commented], profile=profile))
     else:
         findings.append(F("CODE-003","Code quality","No dead code","pass","info","No significant dead code", profile=profile))
     # error handling

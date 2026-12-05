@@ -74,6 +74,24 @@ def git_files(project):
         return []
     return [x for x in out.splitlines() if x.strip()]
 
+def all_files(project):
+    root = Path(project).resolve()
+    ignored_dirs = {".git", "node_modules", "target", "vendor", ".venv", "dist", "build", "__pycache__"}
+    result = []
+    for p in root.rglob("*"):
+        if not p.is_file():
+            continue
+        rel = p.relative_to(root)
+        if any(part in ignored_dirs for part in rel.parts):
+            continue
+        try:
+            if p.stat().st_size > MAX_FILE_BYTES:
+                continue
+        except OSError:
+            continue
+        result.append(rel.as_posix())
+    return result
+
 
 def grep_files(project, patterns, files=None):
     hits = []
@@ -162,6 +180,53 @@ def git_history_hits(project, patterns, max_commits=200):
     return count, sorted(commits)
 
 
+def _parse_simple_yaml(text):
+    result = {"ignore": [], "ignore_paths": {}}
+    current = None
+    current_id = None
+    for raw in text.splitlines():
+        line = raw.rstrip()
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        indent = len(line) - len(line.lstrip())
+        s = line.strip()
+        if s == "ignore:":
+            current = "ignore"
+            current_id = None
+            continue
+        if s == "ignore_paths:":
+            current = "ignore_paths"
+            current_id = None
+            continue
+        if current == "ignore":
+            if s.startswith("- "):
+                result["ignore"].append(s[2:].strip().strip("\"'"))
+            elif ":" in s and s.split(":", 1)[0].strip() == "ignore":
+                val = s.split(":", 1)[1].strip()
+                if val.startswith("[") and val.endswith("]"):
+                    result["ignore"].extend(x.strip().strip("\"'") for x in val[1:-1].split(",") if x.strip())
+            continue
+        if current == "ignore_paths":
+            if indent <= 2 and s.endswith(":") and not s.startswith("-"):
+                key = s[:-1].strip().strip("\"'")
+                current_id = key
+                result["ignore_paths"].setdefault(key, [])
+            elif s.startswith("- ") and current_id is not None:
+                result["ignore_paths"][current_id].append(s[2:].strip().strip("\"'"))
+            elif ":" in s and not s.startswith("-"):
+                key, val = s.split(":", 1)
+                key = key.strip().strip("\"'")
+                val = val.strip()
+                if val.startswith("[") and val.endswith("]"):
+                    result["ignore_paths"][key] = [x.strip().strip("\"'") for x in val[1:-1].split(",") if x.strip()]
+                    current_id = key
+                else:
+                    current_id = key
+                    result["ignore_paths"].setdefault(key, [])
+            continue
+    return result
+
+
 def load_config(project):
     root = Path(project)
     for name in (".project-prep.json", ".project-prep.yaml", ".project-prep.yml"):
@@ -175,8 +240,7 @@ def load_config(project):
                 return json.loads(text)
             except Exception:
                 return {}
-        # Minimal YAML-ish support is intentionally not implemented; use JSON.
-        return {}
+        return _parse_simple_yaml(text)
     return {}
 
 
@@ -222,10 +286,19 @@ def apply_suppressions(findings, project, options=None, config_path=None):
             finding.message = f"{finding.message} (ignored by configuration)"
             continue
         patterns = path_rules.get(finding.id, []) if isinstance(path_rules, dict) else []
-        if patterns and any(
-            fnmatch.fnmatch(finding.evidence or "", pattern) or pattern in (finding.evidence or "")
-            for pattern in patterns
-        ):
-            finding.status = "skip"
-            finding.message = f"{finding.message} (ignored by path rule)"
+        if patterns:
+            matched = False
+            for pattern in patterns:
+                if getattr(finding, "paths", None):
+                    for path in finding.paths:
+                        if fnmatch.fnmatch(path, pattern) or fnmatch.fnmatch(Path(path).name, pattern):
+                            matched = True
+                            break
+                if not matched and (fnmatch.fnmatch(finding.evidence or "", pattern) or pattern in (finding.evidence or "")):
+                    matched = True
+                if matched:
+                    break
+            if matched:
+                finding.status = "skip"
+                finding.message = f"{finding.message} (ignored by path rule)"
     return findings
