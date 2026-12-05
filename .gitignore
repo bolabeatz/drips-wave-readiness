@@ -50,3 +50,7 @@ coverage/
 # Supabase
 supabase/.branches
 supabase/.temp
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
