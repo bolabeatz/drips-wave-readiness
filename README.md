@@ -88,3 +88,27 @@ Options:
 - `--fail-under`: minimum passing score (default 70)
 
 Exit status is non-zero when the score is below `--fail-under`, so it can gate CI.
+
+
+## Profiles
+
+Available profiles: `generic`, `oss`, `private-app`, `library`, `service`, `stellar-soroban`, `nextjs-workers`, `node-api`, `cli`.
+
+## False-positive controls
+
+Use `--ignore SEC-009,DOC-004` or a `.project-prep.json` file:
+
+```json
+{
+  "ignore": ["SEC-009"],
+  "ignore_paths": {
+    "SEC-001": ["tests/**"]
+  }
+}
+```
+
+Inline suppression comments are also supported:
+
+```python
+# project-prep: ignore SEC-009
+```

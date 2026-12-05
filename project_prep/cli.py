@@ -47,6 +47,7 @@ def run_audit(project, profile, options):
                 fix="Fix the check error and rerun the audit.",
                 profile=profile,
             ))
+    U.apply_suppressions(findings, project, options, config_path=options.get("config"))
     applicable = [f for f in findings if f.status in ("pass", "fail")]
     passed = sum(1 for f in applicable if f.status == "pass")
     score = (passed / len(applicable) * 100) if applicable else 0.0
@@ -68,12 +69,14 @@ def main(argv=None):
     parser.add_argument("--github", action="store_true", help="Query GitHub metadata/governance")
     parser.add_argument("--fix", action="store_true", help="Apply safe fixes")
     parser.add_argument("--run-builds", action="store_true", help="Run project build commands (may execute build scripts)")
+    parser.add_argument("--ignore", action="append", default=[], help="Ignore a check ID; repeat or pass comma-separated IDs")
+    parser.add_argument("--config", help="Path to a .project-prep.json configuration file")
     parser.add_argument("--packet", action="store_true", help="Generate submission packet")
     parser.add_argument("--packet-output", help="Write submission packet to file")
     parser.add_argument("--fail-under", type=float, default=70.0, help="Fail if score below this")
     args = parser.parse_args(argv)
 
-    options = {"history": args.history, "github": args.github, "run_builds": args.run_builds}
+    options = {"history": args.history, "github": args.github, "run_builds": args.run_builds, "ignore": args.ignore, "config": args.config}
     result = run_audit(args.project, args.profile, options)
 
     if args.fix:

@@ -27,5 +27,16 @@ class TestAuditCLI(unittest.TestCase):
             proc = subprocess.run([sys.executable, "-m", "project_prep.cli", d, "--packet"], cwd=ROOT, capture_output=True, text=True)
             self.assertIn("Submission Packet", proc.stdout)
 
+    def test_ignore_controls(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root/"README.md").write_text("# Test\n" + ("line\n"*25))
+            (root/"LICENSE").write_text("MIT License")
+            (root/".project-prep.json").write_text(json.dumps({"ignore": ["DOC-004"]}))
+            proc = subprocess.run([sys.executable, "-m", "project_prep", d, "--format", "json"], cwd=ROOT, capture_output=True, text=True)
+            data = json.loads(proc.stdout)
+            ignored = [f for f in data["findings"] if f["id"] == "DOC-004"][0]
+            self.assertEqual(ignored["status"], "skip")
+
 if __name__ == "__main__":
     unittest.main()

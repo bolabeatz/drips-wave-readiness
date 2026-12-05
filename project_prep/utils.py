@@ -1,3 +1,4 @@
+import fnmatch
 import json
 import os
 import re
@@ -159,3 +160,72 @@ def git_history_hits(project, patterns, max_commits=200):
             pass
         proc.wait()
     return count, sorted(commits)
+
+
+def load_config(project):
+    root = Path(project)
+    for name in (".project-prep.json", ".project-prep.yaml", ".project-prep.yml"):
+        p = root / name
+        if not p.exists():
+            continue
+        text = p.read_text(errors="ignore")
+        if name.endswith(".json"):
+            try:
+                import json
+                return json.loads(text)
+            except Exception:
+                return {}
+        # Minimal YAML-ish support is intentionally not implemented; use JSON.
+        return {}
+    return {}
+
+
+def collect_ignored_ids(project, options=None, config_path=None):
+    options = options or {}
+    ignored = set()
+    for value in options.get("ignore", []) or []:
+        for item in str(value).split(","):
+            item = item.strip()
+            if item:
+                ignored.add(item.upper())
+    if config_path:
+        try:
+            config = json.loads(Path(config_path).read_text(errors='ignore')) if str(config_path).endswith('.json') else load_config(project)
+        except Exception:
+            config = load_config(project)
+    else:
+        config = load_config(project)
+    for item in config.get("ignore", []) or []:
+        if isinstance(item, str) and item.strip():
+            ignored.add(item.strip().upper())
+    # Inline suppression markers, e.g. # project-prep: ignore SEC-009
+    for rel in git_files(project):
+        path = _safe_path(project, rel)
+        if path is None:
+            continue
+        try:
+            text = path.read_text(errors="ignore")
+        except Exception:
+            continue
+        for match in re.finditer(r"project[-_ ]?prep\s*[:\-]?\s*ignore\s+([A-Za-z0-9-]+)", text, re.IGNORECASE):
+            ignored.add(match.group(1).upper())
+    return ignored, config
+
+
+def apply_suppressions(findings, project, options=None, config_path=None):
+    options = options or {}
+    ignored, config = collect_ignored_ids(project, options, config_path=config_path)
+    path_rules = config.get("ignore_paths", {}) if isinstance(config, dict) else {}
+    for finding in findings:
+        if finding.id.upper() in ignored:
+            finding.status = "skip"
+            finding.message = f"{finding.message} (ignored by configuration)"
+            continue
+        patterns = path_rules.get(finding.id, []) if isinstance(path_rules, dict) else []
+        if patterns and any(
+            fnmatch.fnmatch(finding.evidence or "", pattern) or pattern in (finding.evidence or "")
+            for pattern in patterns
+        ):
+            finding.status = "skip"
+            finding.message = f"{finding.message} (ignored by path rule)"
+    return findings

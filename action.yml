@@ -1,4 +1,4 @@
-name: "Drips Wave Readiness"
+name: "Project Prep"
 description: "Audit a project for general readiness."
 inputs:
   profile:
@@ -9,14 +9,28 @@ inputs:
     description: "Minimum passing score"
     required: false
     default: "70"
+  ignore:
+    description: "Comma-separated check IDs to ignore"
+    required: false
+    default: ""
 runs:
   using: "composite"
   steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
     - uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
       with:
         python-version: "3.11"
-    - run: python3 -m project_prep.cli . --profile "$PROFILE" --fail-under "$FAIL_UNDER"
+    - run: |
+        if [ -n "$IGNORE" ]; then
+          python3 -m project_prep . --profile "$PROFILE" --fail-under "$FAIL_UNDER" --ignore "$IGNORE"
+        else
+          python3 -m project_prep . --profile "$PROFILE" --fail-under "$FAIL_UNDER"
+        fi
       shell: bash
       env:
         PROFILE: ${{ inputs.profile }}
         FAIL_UNDER: ${{ inputs.fail-under }}
+        IGNORE: ${{ inputs.ignore }}
+branding:
+  icon: "check-circle"
+  color: "blue"
