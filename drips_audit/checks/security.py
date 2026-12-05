@@ -68,7 +68,8 @@ def run(project, profile, options):
     else:
         findings.append(F("SEC-010","Security","At-rest encryption for sensitive data","warn","low","No encryption references","Consider encrypting sensitive local data.",profile=profile))
     # Semgrep
-    semgrep = U.has_any(project, [".semgrep.yml",".semgrep.yaml","semgrep.yml"]) or (Path(project)/".github/workflows").exists() and "semgrep" in "\n".join(p.read_text(errors="ignore") for p in (Path(project)/".github/workflows").glob("*.yml"))
+    workflow_text = "\n".join(p.read_text(errors="ignore") for p in (Path(project)/".github/workflows").glob("*.yml")) if (Path(project)/".github/workflows").exists() else ""
+    semgrep = U.has_any(project, [".semgrep.yml", ".semgrep.yaml", "semgrep.yml"]) or ("semgrep" in workflow_text)
     findings.append(F("SEC-011","Security","Semgrep/security scanning","pass" if semgrep else "warn","low",
         "Security scanning configured" if semgrep else "No security scanning found","Add Semgrep or equivalent.",profile=profile))
     return findings

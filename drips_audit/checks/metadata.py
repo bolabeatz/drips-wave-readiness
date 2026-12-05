@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from .base import F
 from drips_audit import utils as U
@@ -13,11 +14,10 @@ def run(project, profile, options):
         findings.append(F("META-001","Metadata","Package metadata","pass","info",f"Manifest(s): {', '.join(found)}", profile=profile))
     # GitHub metadata via gh (idea 6/19)
     if options.get("github"):
-        import json, subprocess
         rc, out, _ = U.run_cmd(["gh","repo","view","--json","description,repositoryTopics"], cwd=project)
         if rc == 0:
             try:
-                data=__import__("json").loads(out)
+                data=json.loads(out)
                 desc = data.get("description") or ""
                 topics = data.get("repositoryTopics") or []
                 if desc and len(desc) > 10:

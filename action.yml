@@ -12,8 +12,11 @@ inputs:
 runs:
   using: "composite"
   steps:
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
       with:
         python-version: "3.11"
-    - run: python3 -m drips_audit.cli . --profile ${{ inputs.profile }} --fail-under ${{ inputs.fail-under }}
+    - run: python3 -m drips_audit.cli . --profile "$PROFILE" --fail-under "$FAIL_UNDER"
       shell: bash
+      env:
+        PROFILE: ${{ inputs.profile }}
+        FAIL_UNDER: ${{ inputs.fail-under }}

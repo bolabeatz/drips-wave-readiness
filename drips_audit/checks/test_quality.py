@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from .base import F
 from drips_audit import utils as U
@@ -9,7 +10,9 @@ def run(project, profile, options):
     root=Path(project)
     test_files=[]
     for p in root.rglob("*"):
-        if p.is_file() and (".test." in p.name or "_test." in p.name or "/test/" in str(p) or "/tests/" in str(p) or "/__tests__/" in str(p)):
+        if not p.is_file() or p.is_symlink() or p.stat().st_size > 1_000_000:
+            continue
+        if (".test." in p.name or "_test." in p.name or any(part in {"test", "tests", "__tests__", "spec"} for part in p.parts)):
             test_files.append(p)
     if not test_files:
         findings.append(F("TST-001","Test quality","Test files","fail","high","No test files","Add tests.", profile=profile))
@@ -17,9 +20,9 @@ def run(project, profile, options):
     placeholder_count=0
     assertion_count=0
     for p in test_files:
-        text=p.read_text(errors="ignore")
+        text=U.read_text(p)
         for pat in PLACEHOLDERS:
-            placeholder_count += len(__import__("re").findall(pat, text))
+            placeholder_count += len(re.findall(pat, text))
         assertion_count += text.count("assert") + text.count("expect(") + text.count("should")
     if placeholder_count > 0:
         findings.append(F("TST-002","Test quality","No placeholder tests","warn","medium",f"{placeholder_count} placeholder-like assertions","Replace placeholders with real assertions.", profile=profile))

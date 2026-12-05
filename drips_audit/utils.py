@@ -1,21 +1,71 @@
-import os, subprocess, re, json
+import json
+import os
+import re
+import signal
+import subprocess
 from pathlib import Path
+
+MAX_FILE_BYTES = 1_000_000
+SECRET_PATTERNS = [
+    r"sk_[A-Za-z0-9]{20,}",
+    r"pk_[A-Za-z0-9]{20,}",
+    r"ghp_[A-Za-z0-9]{36}",
+    r"gho_[A-Za-z0-9]{36}",
+    r"xox[bap]-[A-Za-z0-9-]{10,}",
+    r"-----BEGIN (RSA |EC |OPENSSH |)PRIVATE KEY-----",
+    r"0x[0-9a-fA-F]{64}",
+]
+
 
 def run_cmd(cmd, cwd=None, timeout=30):
     try:
-        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
-        return r.returncode, r.stdout, r.stderr
+        proc = subprocess.Popen(
+            cmd,
+            cwd=cwd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            start_new_session=True,
+        )
+        try:
+            stdout, stderr = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.wait()
+            return 1, "", f"command timed out after {timeout}s"
+        return proc.returncode, stdout, stderr
     except Exception as e:
         return 1, "", str(e)
 
+
 def read_text(p):
     try:
-        return Path(p).read_text(errors="ignore")
+        path = Path(p)
+        if path.stat().st_size > MAX_FILE_BYTES:
+            return ""
+        return path.read_text(errors="ignore")
     except Exception:
         return ""
 
+
 def exists(p):
     return Path(p).exists()
+
+
+def _safe_path(project, rel):
+    root = Path(project).resolve()
+    candidate = (root / rel).resolve()
+    try:
+        candidate.relative_to(root)
+    except ValueError:
+        return None
+    if not candidate.is_file() or candidate.stat().st_size > MAX_FILE_BYTES:
+        return None
+    return candidate
+
 
 def git_files(project):
     rc, out, _ = run_cmd(["git", "ls-files"], cwd=project)
@@ -23,16 +73,20 @@ def git_files(project):
         return []
     return [x for x in out.splitlines() if x.strip()]
 
+
 def grep_files(project, patterns, files=None):
     hits = []
+    root = Path(project).resolve()
     if files is None:
-        files = git_files(project) or [str(p.relative_to(project)) for p in Path(project).rglob("*") if p.is_file()]
+        files = git_files(project)
+        if not files:
+            return hits
     for rel in files:
-        p = Path(project)/rel
-        if not p.is_file():
+        path = _safe_path(project, rel)
+        if path is None:
             continue
         try:
-            text = p.read_text(errors="ignore")
+            text = path.read_text(errors="ignore")
         except Exception:
             continue
         for pat in patterns:
@@ -40,16 +94,19 @@ def grep_files(project, patterns, files=None):
                 hits.append((rel, m.group(0)))
     return hits
 
+
 def has_any(project, names):
     root = Path(project)
-    return any((root/n).exists() for n in names)
+    return any((root / n).exists() for n in names)
+
 
 def read_readme(project):
-    for name in ("README.md","README.rst","README.txt","README"):
-        p = Path(project)/name
+    for name in ("README.md", "README.rst", "README.txt", "README"):
+        p = Path(project) / name
         if p.exists():
             return p, p.read_text(errors="ignore")
     return None, ""
+
 
 def gh_json(args, cwd=None):
     rc, out, err = run_cmd(["gh"] + args, cwd=cwd)
@@ -60,6 +117,45 @@ def gh_json(args, cwd=None):
     except Exception:
         return None
 
-def git_log_patch(project, max_commits=200):
-    rc, out, _ = run_cmd(["git", "log", f"-{max_commits}", "-p", "--all"], cwd=project, timeout=120)
-    return out if rc == 0 else ""
+
+def redact(text):
+    for pat in SECRET_PATTERNS:
+        text = re.sub(pat, "[REDACTED]", text, flags=re.IGNORECASE)
+    return text
+
+
+def git_history_hits(project, patterns, max_commits=200):
+    compiled = [re.compile(p, re.IGNORECASE) for p in patterns]
+    count = 0
+    commits = set()
+    try:
+        proc = subprocess.Popen(
+            ["git", "log", f"-{max_commits}", "-p", "--all"],
+            cwd=project,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            start_new_session=True,
+        )
+    except Exception:
+        return 0, []
+    try:
+        current = None
+        for line in proc.stdout:
+            if line.startswith("commit "):
+                parts = line.split()
+                current = parts[1] if len(parts) > 1 else None
+                continue
+            for pat in compiled:
+                if pat.search(line):
+                    count += 1
+                    if current:
+                        commits.add(current)
+                    break
+    finally:
+        try:
+            proc.kill()
+        except ProcessLookupError:
+            pass
+        proc.wait()
+    return count, sorted(commits)

@@ -1,3 +1,4 @@
+import fnmatch
 import re
 from pathlib import Path
 from .base import F
@@ -54,7 +55,7 @@ def run(project, profile, options):
     tracked = U.git_files(project)
     secret_hits = U.grep_files(project, SECRET_PATTERNS, tracked if tracked else None)
     if secret_hits:
-        ev = "; ".join(f"{f}:{m}" for f,m in secret_hits[:5])
+        ev = "; ".join(f"{f}" for f, _ in secret_hits[:5])
         findings.append(F("HYG-006","Hygiene","No committed secrets","fail","critical",
             f"Potential secrets found in {len(secret_hits)} location(s)", "Remove secrets, rotate them, use env vars.", evidence=ev, profile=profile))
     else:
@@ -64,10 +65,10 @@ def run(project, profile, options):
     for rel in tracked:
         for pat in BUILD_ARTIFACTS:
             if pat.endswith("/"):
-                if rel.startswith(pat) or f"/{pat}" in rel:
+                if rel == pat.rstrip("/") or rel.startswith(pat) or f"/{pat}" in f"/{rel}/":
                     artifact_hits.append(rel)
             else:
-                if rel.endswith(pat.replace("*","")) or pat in rel:
+                if fnmatch.fnmatch(rel, pat) or fnmatch.fnmatch(Path(rel).name, pat):
                     artifact_hits.append(rel)
     artifact_hits = sorted(set(artifact_hits))
     if artifact_hits:
@@ -77,14 +78,12 @@ def run(project, profile, options):
         findings.append(F("HYG-007","Hygiene","No committed build artifacts","pass","info","No build artifacts tracked", profile=profile))
     # secret history scan (idea 4)
     if options.get("history"):
-        patch = U.git_log_patch(project)
-        hist_hits = []
-        for pat in SECRET_PATTERNS:
-            for m in re.finditer(pat, patch, re.IGNORECASE):
-                hist_hits.append(m.group(0))
-        if hist_hits:
+        hist_count, hist_commits = U.git_history_hits(project, SECRET_PATTERNS)
+        if hist_count:
+            ev = ", ".join(hist_commits[:5])
             findings.append(F("HYG-008","Hygiene","No secrets in git history","fail","critical",
-                f"Potential secrets found in git history ({len(hist_hits)} hits)", "Rotate exposed secrets and rewrite history if needed.", profile=profile))
+                f"Potential secrets found in git history ({hist_count} hits)",
+                "Rotate exposed secrets and rewrite history if needed.", evidence=ev, profile=profile))
         else:
             findings.append(F("HYG-008","Hygiene","No secrets in git history","pass","info","No secret patterns in recent git history", profile=profile))
     # Security policy

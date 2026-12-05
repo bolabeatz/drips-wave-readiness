@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from .base import F
 from drips_audit import utils as U
@@ -22,7 +23,6 @@ def run(project, profile, options):
     wf_dir=root/".github"/"workflows"
     if wf_dir.exists():
         text="\n".join(p.read_text(errors="ignore") for p in wf_dir.glob("*.yml"))
-        import re
         sha_pinned = len(re.findall(r"uses:\s*[^@\s]+@[0-9a-f]{40}", text))
         tag_pinned = len(re.findall(r"uses:\s*[^@\s]+@v\d", text))
         if sha_pinned > 0:

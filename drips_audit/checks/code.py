@@ -12,12 +12,13 @@ def run(project, profile, options):
     test_files=[]
     for d in TEST_DIRS:
         if (root/d).exists():
-            test_files += [str(p.relative_to(root)) for p in (root/d).rglob("*") if p.is_file()]
-    # also pattern
-    for p in root.rglob("*.test.*"):
-        test_files.append(str(p.relative_to(root)))
-    for p in root.rglob("*_test.*"):
-        test_files.append(str(p.relative_to(root)))
+            for p in (root/d).rglob("*"):
+                if p.is_file() and not p.is_symlink() and p.stat().st_size <= 1_000_000:
+                    test_files.append(str(p.relative_to(root)))
+    for pattern in ("*.test.*", "*_test.*"):
+        for p in root.rglob(pattern):
+            if p.is_file() and not p.is_symlink() and p.stat().st_size <= 1_000_000:
+                test_files.append(str(p.relative_to(root)))
     test_files = sorted(set(test_files))
     if test_files:
         findings.append(F("CODE-001","Code quality","Real tests exist","pass","info",f"{len(test_files)} test file(s) found", profile=profile))
@@ -29,7 +30,7 @@ def run(project, profile, options):
     mock_hits = U.grep_files(project, MOCK_PATTERNS, code_files if code_files else None)
     # filter obvious test-only
     mock_hits = [(f,m) for f,m in mock_hits]
-    if mock_hits and len(mock_hits) > 5:
+    if mock_hits:
         findings.append(F("CODE-002","Code quality","No mock implementations in production","warn","medium",
             f"Found {len(mock_hits)} TODO/mock markers in non-test code","Replace mocks with real implementations.", profile=profile))
     else:

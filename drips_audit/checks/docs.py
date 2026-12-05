@@ -1,6 +1,5 @@
 from pathlib import Path
 import re
-import subprocess
 from .base import F
 from drips_audit import utils as U
 
@@ -59,9 +58,8 @@ def run(project, profile, options):
     # Freshness (idea 11)
     arch_fresh = False
     if arch:
-        import subprocess
         target = "ARCHITECTURE.md" if (root/"ARCHITECTURE.md").exists() else ("DESIGN.md" if (root/"DESIGN.md").exists() else "README.md")
-        rc, out, _ = subprocess.run(["git","log","-1","--format=%ct",target], cwd=project, capture_output=True, text=True)
+        rc, out, _ = U.run_cmd(["git","log","-1","--format=%ct",target], cwd=project)
         arch_fresh = rc == 0
     findings.append(F("DOC-007","Documentation","Documentation freshness","pass" if arch_fresh or arch else "warn","low",
         "Documentation tracked in git" if arch_fresh else "Could not verify documentation freshness",

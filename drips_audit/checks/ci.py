@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from .base import F
 from drips_audit import utils as U
@@ -25,7 +26,6 @@ def run(project, profile, options):
     else:
         findings.append(F("CI-004","CI/CD","Build verification","warn","low","No build step found","Add a build step.", profile=profile))
     # Supply chain: pinned actions (idea 5)
-    import re
     unpinned=[m.group(0) for m in re.finditer(r"uses:\s*[^@\s]+@(master|main|latest)\b", text)]
     if unpinned:
         findings.append(F("CI-005","CI/CD","Pinned GitHub Actions","warn","medium",f"Unpinned actions: {', '.join(set(unpinned))}","Pin actions to tags or SHAs.", profile=profile))

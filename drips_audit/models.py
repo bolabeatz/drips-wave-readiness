@@ -1,7 +1,6 @@
 from dataclasses import dataclass, asdict
-from typing import List, Optional
-
-STATUSES = ("pass", "fail", "warn", "skip")
+from drips_audit import utils as U
+from typing import List
 
 @dataclass
 class Finding:
@@ -16,7 +15,9 @@ class Finding:
     profile: str = "generic"
 
     def to_dict(self):
-        return asdict(self)
+        data = asdict(self)
+        data["evidence"] = U.redact(data.get("evidence", ""))
+        return data
 
 @dataclass
 class AuditResult:

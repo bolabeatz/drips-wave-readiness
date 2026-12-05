@@ -1,6 +1,8 @@
-import argparse, os, sys
+import argparse
+import sys
 from pathlib import Path
-from .models import AuditResult
+from .models import AuditResult, Finding
+import drips_audit.profiles as profiles
 from .profiles import categories_for
 from . import utils as U
 from .reporters import to_json, to_sarif, to_markdown
@@ -31,12 +33,23 @@ def load_module(name):
 def run_audit(project, profile, options):
     findings = []
     for cat in categories_for(profile):
-        mod = load_module(CHECK_MODULES[cat])
-        findings.extend(mod.run(project, profile, options))
-    # score
-    applicable = [f for f in findings if f.status in ("pass","fail")]
+        try:
+            mod = load_module(CHECK_MODULES[cat])
+            findings.extend(mod.run(project, profile, options))
+        except Exception as exc:  # keep one broken check from aborting the audit
+            findings.append(Finding(
+                id=f"AUDIT-{cat.upper()}",
+                category="Audit",
+                title=f"{cat} check failed",
+                status="fail",
+                severity="high",
+                message=str(exc),
+                fix="Fix the check error and rerun the audit.",
+                profile=profile,
+            ))
+    applicable = [f for f in findings if f.status in ("pass", "fail")]
     passed = sum(1 for f in applicable if f.status == "pass")
-    score = (passed / len(applicable) * 100) if applicable else 100.0
+    score = (passed / len(applicable) * 100) if applicable else 0.0
     if score >= 90:
         rec = "READY"
     elif score >= 70:
@@ -48,18 +61,19 @@ def run_audit(project, profile, options):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="drips-audit", description="Audit a project for Drips Wave readiness.")
     parser.add_argument("project", nargs="?", default=".", help="Project path")
-    parser.add_argument("--profile", default="generic", choices=list(__import__("drips_audit.profiles", fromlist=["PROFILES"]).PROFILES.keys()))
+    parser.add_argument("--profile", default="generic", choices=list(profiles.PROFILES.keys()))
     parser.add_argument("--format", default="text", choices=["text","json","sarif","markdown"])
     parser.add_argument("--output", help="Write report to file")
     parser.add_argument("--history", action="store_true", help="Scan git history for secrets")
     parser.add_argument("--github", action="store_true", help="Query GitHub metadata/governance")
     parser.add_argument("--fix", action="store_true", help="Apply safe fixes")
+    parser.add_argument("--run-builds", action="store_true", help="Run project build commands (may execute build scripts)")
     parser.add_argument("--packet", action="store_true", help="Generate submission packet")
     parser.add_argument("--packet-output", help="Write submission packet to file")
     parser.add_argument("--fail-under", type=float, default=70.0, help="Fail if score below this")
     args = parser.parse_args(argv)
 
-    options = {"history": args.history, "github": args.github}
+    options = {"history": args.history, "github": args.github, "run_builds": args.run_builds}
     result = run_audit(args.project, args.profile, options)
 
     if args.fix:

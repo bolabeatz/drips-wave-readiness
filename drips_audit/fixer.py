@@ -73,12 +73,26 @@ Please report security issues privately to the maintainers.
 """,
 }
 
-def apply_fixes(project, findings):
+TEMPLATE_FINDINGS = {
+    ".gitignore": "HYG-005",
+    "CODE_OF_CONDUCT.md": "HYG-002",
+    "CONTRIBUTING.md": "HYG-003",
+    "CHANGELOG.md": "HYG-004",
+    "SECURITY.md": "HYG-009",
+}
+
+
+def apply_fixes(project, findings=None):
     root = Path(project)
+    statuses = {getattr(f, "id", None): getattr(f, "status", None) for f in (findings or [])}
     created = []
     for name, content in TEMPLATES.items():
         target = root / name
-        if not target.exists():
-            target.write_text(content)
-            created.append(name)
+        if target.exists():
+            continue
+        finding_id = TEMPLATE_FINDINGS.get(name)
+        if findings and finding_id and statuses.get(finding_id) == "pass":
+            continue
+        target.write_text(content)
+        created.append(name)
     return created
