@@ -69,3 +69,22 @@ for f in /path/to/drips-wave-readiness/checks/*.sh; do bash "$f"; done
 ## License
 
 MIT
+## Automated audit (CLI)
+
+This repository now includes a runnable auditor:
+
+```bash
+python3 -m drips_audit.cli /path/to/project --profile stellar-soroban
+```
+
+Options:
+
+- `--profile`: `generic`, `stellar-soroban`, `nextjs-workers`, `node-api`, `cli`
+- `--format`: `text`, `json`, `sarif`, `markdown`
+- `--history`: scan git history for secrets
+- `--github`: query GitHub metadata and governance
+- `--fix`: create missing hygiene files from templates
+- `--packet`: generate a submission packet
+- `--fail-under`: minimum passing score (default 70)
+
+Exit status is non-zero when the score is below `--fail-under`, so it can gate CI.

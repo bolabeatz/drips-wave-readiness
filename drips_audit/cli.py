@@ -1,0 +1,98 @@
+import argparse, os, sys
+from pathlib import Path
+from .models import AuditResult
+from .profiles import categories_for
+from . import utils as U
+from .reporters import to_json, to_sarif, to_markdown
+from .packet import generate as packet_generate
+from .fixer import apply_fixes
+
+CHECK_MODULES = {
+    "hygiene": "drips_audit.checks.hygiene",
+    "docs": "drips_audit.checks.docs",
+    "code": "drips_audit.checks.code",
+    "test_quality": "drips_audit.checks.test_quality",
+    "ci": "drips_audit.checks.ci",
+    "stellar": "drips_audit.checks.stellar",
+    "metadata": "drips_audit.checks.metadata",
+    "security": "drips_audit.checks.security",
+    "supply_chain": "drips_audit.checks.supply_chain",
+    "runtime": "drips_audit.checks.runtime",
+    "governance": "drips_audit.checks.governance",
+    "freshness": "drips_audit.checks.freshness",
+    "licenses": "drips_audit.checks.licenses",
+    "deployment": "drips_audit.checks.deployment",
+}
+
+def load_module(name):
+    import importlib
+    return importlib.import_module(name)
+
+def run_audit(project, profile, options):
+    findings = []
+    for cat in categories_for(profile):
+        mod = load_module(CHECK_MODULES[cat])
+        findings.extend(mod.run(project, profile, options))
+    # score
+    applicable = [f for f in findings if f.status in ("pass","fail")]
+    passed = sum(1 for f in applicable if f.status == "pass")
+    score = (passed / len(applicable) * 100) if applicable else 100.0
+    if score >= 90:
+        rec = "READY"
+    elif score >= 70:
+        rec = "NEEDS WORK"
+    else:
+        rec = "NOT READY"
+    return AuditResult(project=str(Path(project).resolve()), profile=profile, findings=findings, score=score, recommendation=rec)
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="drips-audit", description="Audit a project for Drips Wave readiness.")
+    parser.add_argument("project", nargs="?", default=".", help="Project path")
+    parser.add_argument("--profile", default="generic", choices=list(__import__("drips_audit.profiles", fromlist=["PROFILES"]).PROFILES.keys()))
+    parser.add_argument("--format", default="text", choices=["text","json","sarif","markdown"])
+    parser.add_argument("--output", help="Write report to file")
+    parser.add_argument("--history", action="store_true", help="Scan git history for secrets")
+    parser.add_argument("--github", action="store_true", help="Query GitHub metadata/governance")
+    parser.add_argument("--fix", action="store_true", help="Apply safe fixes")
+    parser.add_argument("--packet", action="store_true", help="Generate submission packet")
+    parser.add_argument("--packet-output", help="Write submission packet to file")
+    parser.add_argument("--fail-under", type=float, default=70.0, help="Fail if score below this")
+    args = parser.parse_args(argv)
+
+    options = {"history": args.history, "github": args.github}
+    result = run_audit(args.project, args.profile, options)
+
+    if args.fix:
+        created = apply_fixes(args.project, result.findings)
+        print("Created:", ", ".join(created) if created else "no missing template files")
+
+    if args.format == "json":
+        report = to_json(result)
+    elif args.format == "sarif":
+        report = to_sarif(result)
+    elif args.format == "markdown":
+        report = to_markdown(result)
+    else:
+        report = to_markdown(result)
+
+    if args.output:
+        Path(args.output).write_text(report)
+        print(f"Wrote report to {args.output}")
+    else:
+        print(report)
+
+    if args.packet:
+        pkt = packet_generate(result)
+        if args.packet_output:
+            Path(args.packet_output).write_text(pkt)
+            print(f"Wrote packet to {args.packet_output}")
+        else:
+            print("\n" + pkt)
+
+    # exit code
+    if result.score < args.fail_under:
+        sys.exit(1)
+    sys.exit(0)
+
+if __name__ == "__main__":
+    main()

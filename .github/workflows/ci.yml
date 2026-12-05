@@ -12,12 +12,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ShellCheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+
       - name: Run readiness checks
         run: |
           set -e
           for f in checks/*.sh; do bash "$f"; done
 
       - name: Shellcheck
-        uses: ludeeus/action-shellcheck@master
-        with:
-          scandir: checks
+        run: shellcheck checks/*.sh
+
+      - name: Run tests
+        run: python3 -m unittest discover -s tests
+
+      - name: Self audit
+        run: python3 -m drips_audit.cli . --profile generic --fail-under 0

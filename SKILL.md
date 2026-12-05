@@ -341,3 +341,14 @@ The `checks/` directory contains shell scripts for automated verification:
 - `check-readme.sh` — Verify README has required sections
 
 Run all: `for f in checks/*.sh; do bash "$f"; done`
+---
+
+## Automated audit
+
+This skill is also available as a runnable auditor:
+
+```bash
+python3 -m drips_audit.cli /path/to/project --profile stellar-soroban
+```
+
+It implements the checks above plus extended checks for security, supply chain, test quality, deployment evidence, governance, runtime/observability, documentation freshness, and license compatibility. Use `--format json` or `--format sarif` for machine-readable output and `--packet` to generate a submission packet.

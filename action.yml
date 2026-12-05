@@ -1,0 +1,19 @@
+name: "Drips Wave Readiness"
+description: "Audit a project for Drips Wave (Stellar Wave) readiness."
+inputs:
+  profile:
+    description: "Audit profile"
+    required: false
+    default: "generic"
+  fail-under:
+    description: "Minimum passing score"
+    required: false
+    default: "70"
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+    - run: python3 -m drips_audit.cli . --profile ${{ inputs.profile }} --fail-under ${{ inputs.fail-under }}
+      shell: bash
