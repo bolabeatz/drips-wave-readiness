@@ -29,7 +29,7 @@ def run(project, profile, options):
     if not tracked:
         tracked = U.all_files(project)
     code_files = [f for f in tracked if not any(t in f for t in TEST_DIRS) and not f.endswith(".md")]
-    mock_hits = U.grep_files(project, MOCK_PATTERNS, code_files if code_files else None)
+    mock_hits = U.grep_files(project, MOCK_PATTERNS, code_files if code_files else tracked)
     # filter obvious test-only
     mock_hits = [(f,m) for f,m in mock_hits]
     if mock_hits:
@@ -38,20 +38,20 @@ def run(project, profile, options):
     else:
         findings.append(F("CODE-002","Code quality","No mock implementations in production","pass","info","No significant mock markers", profile=profile))
     # dead code heuristic: commented code blocks
-    commented = U.grep_files(project, [r"^\s*//.*[;{}]$"], code_files if code_files else None)
+    commented = U.grep_files(project, [r"^\s*//.*[;{}]$"], code_files if code_files else tracked)
     if len(commented) > 20:
         findings.append(F("CODE-003","Code quality","No dead code","warn","low",f"{len(commented)} commented code lines","Remove dead code.", paths=[f for f,_ in commented], profile=profile))
     else:
         findings.append(F("CODE-003","Code quality","No dead code","pass","info","No significant dead code", profile=profile))
     # error handling
     err_patterns = [r"try\s*{", r"except", r"catch\s*\(", r"Result<", r"if err", r"if.*error"]
-    err_hits = U.grep_files(project, err_patterns, code_files if code_files else None)
+    err_hits = U.grep_files(project, err_patterns, code_files if code_files else tracked)
     if err_hits:
         findings.append(F("CODE-004","Code quality","Error handling","pass","info",f"{len(err_hits)} error-handling sites", profile=profile))
     else:
         findings.append(F("CODE-004","Code quality","Error handling","warn","medium","No obvious error handling","Add try/catch and error responses.", profile=profile))
     # type safety
-    any_hits = U.grep_files(project, [r":\s*any\b", r"\bdynamic\b"], code_files if code_files else None)
+    any_hits = U.grep_files(project, [r":\s*any\b", r"\bdynamic\b"], code_files if code_files else tracked)
     if len(any_hits) > 10:
         findings.append(F("CODE-005","Code quality","Type safety","warn","medium",f"{len(any_hits)} untyped usages","Reduce any/dynamic usage.", profile=profile))
     else:

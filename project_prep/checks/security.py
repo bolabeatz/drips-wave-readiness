@@ -8,7 +8,7 @@ def run(project, profile, options):
     tracked = U.git_files(project)
     if not tracked:
         tracked = U.all_files(project)
-    code_files = [f for f in tracked if not f.endswith(".md")]
+    code_files = [f for f in tracked if not f.endswith(".md")] or tracked
     # secrets in env vars not code
     secret_hits = U.grep_files(project, [r"sk_[A-Za-z0-9]{20,}", r"ghp_[A-Za-z0-9]{36}", r"-----BEGIN.*PRIVATE KEY-----"], code_files)
     if secret_hits:

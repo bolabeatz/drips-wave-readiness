@@ -180,68 +180,14 @@ def git_history_hits(project, patterns, max_commits=200):
     return count, sorted(commits)
 
 
-def _parse_simple_yaml(text):
-    result = {"ignore": [], "ignore_paths": {}}
-    current = None
-    current_id = None
-    for raw in text.splitlines():
-        line = raw.rstrip()
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        indent = len(line) - len(line.lstrip())
-        s = line.strip()
-        if s == "ignore:":
-            current = "ignore"
-            current_id = None
-            continue
-        if s == "ignore_paths:":
-            current = "ignore_paths"
-            current_id = None
-            continue
-        if current == "ignore":
-            if s.startswith("- "):
-                result["ignore"].append(s[2:].strip().strip("\"'"))
-            elif ":" in s and s.split(":", 1)[0].strip() == "ignore":
-                val = s.split(":", 1)[1].strip()
-                if val.startswith("[") and val.endswith("]"):
-                    result["ignore"].extend(x.strip().strip("\"'") for x in val[1:-1].split(",") if x.strip())
-            continue
-        if current == "ignore_paths":
-            if indent <= 2 and s.endswith(":") and not s.startswith("-"):
-                key = s[:-1].strip().strip("\"'")
-                current_id = key
-                result["ignore_paths"].setdefault(key, [])
-            elif s.startswith("- ") and current_id is not None:
-                result["ignore_paths"][current_id].append(s[2:].strip().strip("\"'"))
-            elif ":" in s and not s.startswith("-"):
-                key, val = s.split(":", 1)
-                key = key.strip().strip("\"'")
-                val = val.strip()
-                if val.startswith("[") and val.endswith("]"):
-                    result["ignore_paths"][key] = [x.strip().strip("\"'") for x in val[1:-1].split(",") if x.strip()]
-                    current_id = key
-                else:
-                    current_id = key
-                    result["ignore_paths"].setdefault(key, [])
-            continue
-    return result
-
-
 def load_config(project):
-    root = Path(project)
-    for name in (".project-prep.json", ".project-prep.yaml", ".project-prep.yml"):
-        p = root / name
-        if not p.exists():
-            continue
-        text = p.read_text(errors="ignore")
-        if name.endswith(".json"):
-            try:
-                import json
-                return json.loads(text)
-            except Exception:
-                return {}
-        return _parse_simple_yaml(text)
-    return {}
+    p = Path(project) / ".project-prep.json"
+    if not p.exists():
+        return {}
+    try:
+        return json.loads(p.read_text(errors="ignore"))
+    except Exception:
+        return {}
 
 
 def collect_ignored_ids(project, options=None, config_path=None):
