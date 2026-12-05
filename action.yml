@@ -1,4 +1,4 @@
-name: "Project Prep"
+name: "Project Prep Readiness"
 description: "Audit a project for general readiness."
 inputs:
   profile:
