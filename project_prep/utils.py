@@ -263,7 +263,8 @@ def collect_ignored_ids(project, options=None, config_path=None):
         if isinstance(item, str) and item.strip():
             ignored.add(item.strip().upper())
     # Inline suppression markers, e.g. # project-prep: ignore SEC-009
-    for rel in git_files(project):
+    files = git_files(project) or all_files(project)
+    for rel in files:
         path = _safe_path(project, rel)
         if path is None:
             continue
