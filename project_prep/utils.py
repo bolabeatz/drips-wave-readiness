@@ -76,13 +76,12 @@ def git_files(project):
 
 def all_files(project):
     root = Path(project).resolve()
-    ignored_dirs = {".git", "node_modules", "target", ".venv", "dist", "build", "__pycache__"}
     result = []
     for p in root.rglob("*"):
         if not p.is_file():
             continue
         rel = p.relative_to(root)
-        if any(part in ignored_dirs for part in rel.parts):
+        if ".git" in rel.parts:
             continue
         try:
             if p.stat().st_size > MAX_FILE_BYTES:

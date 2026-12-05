@@ -38,5 +38,18 @@ class TestAuditCLI(unittest.TestCase):
             ignored = [f for f in data["findings"] if f["id"] == "DOC-004"][0]
             self.assertEqual(ignored["status"], "skip")
 
+    def test_non_git_scans_all_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            secret_dir = root / "node_modules" / "pkg"
+            secret_dir.mkdir(parents=True)
+            token = "ghp_" + ("a" * 36)
+            (secret_dir / "secret.txt").write_text(f'TOKEN = "{token}"\n')
+            proc = subprocess.run([sys.executable, "-m", "project_prep", d, "--format", "json"], cwd=ROOT, capture_output=True, text=True)
+            data = json.loads(proc.stdout)
+            sec = [f for f in data["findings"] if f["id"] == "SEC-001"][0]
+            self.assertEqual(sec["status"], "fail")
+            self.assertIn("node_modules/pkg/secret.txt", sec.get("paths", []))
+
 if __name__ == "__main__":
     unittest.main()
