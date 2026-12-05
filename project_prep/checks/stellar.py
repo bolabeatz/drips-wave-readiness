@@ -17,7 +17,7 @@ def run(project, profile, options):
         findings.append(F("STL-001", "Stellar", "Contract deployed to testnet", "pass", "info", "Deployment details in README", profile=profile))
     else:
         findings.append(F("STL-001", "Stellar", "Contract deployed to testnet", "fail", "high", "Missing contract ID/network in README", "Deploy and document contract ID.", profile=profile))
-    rs_tests = [p for p in root.rglob("*test*.rs") if p.is_file()]
+    rs_tests = [p for p in root.rglob("*.rs") if p.is_file() and ("tests" in p.parts or "test" in p.name)]
     if rs_tests:
         findings.append(F("STL-002", "Stellar", "Contract has tests", "pass", "info", "Rust tests found", profile=profile))
     else:
